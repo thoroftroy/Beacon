@@ -383,7 +383,7 @@ private fun LaunchpadScreen(searchRequest: Int, onClose: () -> Unit) {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "pinned") {
                         Column(Modifier.padding(bottom = 6.dp).mediaGlass(lookChrome, 18.dp).padding(horizontal = 6.dp, vertical = 4.dp)) {
                             Text("Pinned", Modifier.padding(start = 8.dp, top = 4.dp), color = lookChrome.ink.copy(alpha = .8f), style = MaterialTheme.typography.labelMedium)
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly) { pinnedApps.forEach { a -> LaunchpadTile(a, size = 50.dp, onClick = { open(a) }, onLong = { menuFor = a }) } }
+                            Row(Modifier.fillMaxWidth().scrollRow(), horizontalArrangement = Arrangement.SpaceEvenly) { pinnedApps.forEach { a -> LaunchpadTile(a, size = 50.dp, onClick = { open(a) }, onLong = { menuFor = a }) } }
                         }
                     }
                 }
