@@ -605,6 +605,7 @@ private fun LaunchpadSearch(q: String, apps: List<AppHit>, launches: Map<String,
     val index = remember { FileIndex(context) }
     var hits by remember { mutableStateOf<List<Hit>>(emptyList()) }
     var files by remember { mutableStateOf<List<FileIndex.Hit>>(emptyList()) }
+    var photoText by remember { mutableStateOf<List<FileIndex.Hit>>(emptyList()) }
     val term = q.trim()
     val appHits = remember(term, apps, launches) {
         apps.map { it to appScore(it, term) }.filter { it.second > 0 }.sortedByDescending { it.second + (launches[it.first.key]?.first ?: 0).coerceAtMost(50) }.map { it.first }.take(16)
@@ -613,6 +614,7 @@ private fun LaunchpadSearch(q: String, apps: List<AppHit>, launches: Map<String,
         delay(120)
         hits = withContext(Dispatchers.IO) { runCatching { (listOfNotNull(Engine.convert(term), Engine.math(term)) + Engine.settings(term) + Engine.contacts(context, term)).sortedByDescending { it.score } }.getOrDefault(emptyList()) }
         files = if (term.length >= 2) withContext(Dispatchers.IO) { runCatching { index.byName(term).take(12) }.getOrDefault(emptyList()) } else emptyList()
+        photoText = if (term.length >= 2) withContext(Dispatchers.IO) { Engine.photoTextHits(context, term, 6) }.filter { p -> files.none { it.path == p.path } } else emptyList()
     }
     fun go(i: Intent?) { i?.let { context.launchSafely(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) {} }; onDone() }
     LazyColumn(Modifier.fillMaxSize(), state = rememberTabTopList(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -633,6 +635,8 @@ private fun LaunchpadSearch(q: String, apps: List<AppHit>, launches: Map<String,
         if (people.isNotEmpty()) { section("Contacts"); items(people.take(6)) { h -> ResultRow(WonderIcons.Person, h.title, h.subtitle) { go(h.intent) } } }
         if (files.isNotEmpty()) { section("Files"); items(files) { f -> ResultRow(if (f.dir) WonderIcons.Folder else WonderIcons.InsertDriveFile, f.name, File(f.path).parent?.substringAfter("/emulated/0").orEmpty()) {
             if (f.dir) showInWayfinder(context, f.path) else openFile(context, File(f.path)); onDone() } } }
+        if (photoText.isNotEmpty()) { section("Text in photos"); items(photoText) { f -> ResultRow(WonderIcons.Image, f.name, f.snippet.orEmpty().removePrefix("Text in photo: ").replace("[", "").replace("]", "").replace('\n', ' ').take(90)) {
+            openFile(context, File(f.path)); onDone() } } }
         section("Web")
         item { ResultRow(WonderIcons.TravelExplore, "Search the web for “$term”", "DuckDuckGo") { go(Engine.web(term).intent) } }
     }

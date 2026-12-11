@@ -246,7 +246,7 @@ fun BeaconApp() {
         others = withContext(Dispatchers.IO) { (listOfNotNull(Engine.convert(term), Engine.math(term)) + Engine.settings(term) + Engine.contacts(context, term)).sortedByDescending { it.score } }
         if (term.length >= 2) {
             files = withContext(Dispatchers.IO) { runCatching { index.byName(term) }.getOrDefault(emptyList()) }
-            inside = withContext(Dispatchers.IO) { runCatching { index.inside(term) }.getOrDefault(emptyList()) }
+            inside = withContext(Dispatchers.IO) { runCatching { index.inside(term) }.getOrDefault(emptyList()).let { mine -> val known = (mine + files).mapTo(HashSet()) { it.path }; mine + Engine.photoTextHits(context, term).filter { it.path !in known } } }
         }
     }
     fun remember(term: String) {

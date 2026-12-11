@@ -1,5 +1,10 @@
 # Beacon changelog
 
+## v0.8.0
+
+- Search finds photos by the words in them (signs, receipts, screenshots), under Text in photos. Memories reads the text on the phone, so it needs Memories 0.11 or newer with Find text in photos switched on
+- Double-tap a word in any text box to select it, like everywhere else on the phone. Before, a double tap only moved the cursor
+
 ## v0.7.5
 
 - Fixed the thin bright horizontal lines across the moving background: the strips of light were drawn overlapping by a pixel, so every strip edge showed. They now meet exactly and fade smoothly

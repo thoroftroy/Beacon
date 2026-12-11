@@ -153,8 +153,27 @@ object Engine {
         val inside = runCatching { index.inside(q, 12) }.getOrDefault(emptyList()).map { h ->
             Hit("content", h.name, h.snippet?.replace('\n', ' ')?.replace("[", "")?.replace("]", "")?.take(120) ?: "", openIntent(h.path), 250, h.path)
         }
-        return byName + inside.filter { i -> byName.none { it.path == i.path } }
+        val seen = (byName + inside).mapTo(HashSet()) { it.path }
+        return byName + inside.filter { i -> byName.none { it.path == i.path } } + photoText(c, q).filter { it.path !in seen }
     }
+
+    fun photoText(c: Context, q: String): List<Hit> = photoTextHits(c, q).map { h ->
+        Hit("content", h.name, h.snippet?.replace("[", "")?.replace("]", "") ?: "", openIntent(h.path), 240, h.path)
+    }
+
+    /** Words found in photos, which Memories reads on the phone (signs, receipts, screenshots). Empty when Memories isn't installed or has it off. */
+    fun photoTextHits(c: Context, q: String, limit: Int = 12): List<FileIndex.Hit> = runCatching {
+        val first = q.trim().split(Regex("\\s+")).firstOrNull { it.length >= 2 } ?: return emptyList()
+        c.contentResolver.query(Uri.parse("content://dev.wonderdesk.memories.text").buildUpon().appendQueryParameter("q", q).appendQueryParameter("limit", "$limit").build(), null, null, null, null)?.use { cur ->
+            buildList { while (cur.moveToNext()) {
+                val path = cur.getString(0); val f = java.io.File(path)
+                val text = cur.getString(2)
+                val i = text.indexOf(first, ignoreCase = true)
+                val marked = if (i < 0) text else text.substring(0, i) + "[" + text.substring(i, i + first.length) + "]" + text.substring(i + first.length)
+                add(FileIndex.Hit(path, cur.getString(1), f.length(), f.lastModified(), false, "Text in photo: $marked"))
+            } }
+        }.orEmpty()
+    }.getOrDefault(emptyList())
 
     /** Opens a file through Beacon, which owns the file permission and picks the right Wonderdesk app. */
     fun openIntent(path: String) = Intent("dev.wonderdesk.beacon.OPEN").setClassName("dev.wonderdesk.beacon", "dev.wonderdesk.beacon.OpenActivity").putExtra("path", path).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
