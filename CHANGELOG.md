@@ -1,5 +1,9 @@
 # Beacon changelog
 
+## v0.8.1
+
+- **Every question and name box follows your look.** Many of them had stock purple buttons, and stayed light in the dark looks
+
 ## v0.8.0
 
 - Search finds photos by the words in them (signs, receipts, screenshots), under Text in photos. Memories reads the text on the phone, so it needs Memories 0.11 or newer with Find text in photos switched on
